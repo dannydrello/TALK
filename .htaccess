@@ -1,11 +1,16 @@
 # TALK website (Hostinger / Apache)
 # Serves both web.talk-wide.com and site.talk-wide.com from this one folder.
+# (Works whether the folder is uploaded from dist/ or deployed from GitHub.)
 
 Options -Indexes
 DirectoryIndex index.html index.php
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # This folder may be deployed straight from GitHub: hide repo-only folders and files
+  RewriteRule ^(\.git|\.github|\.claude|supabase|_tools|_partials|dist|node_modules)(/|$) - [R=404,L]
+  RewriteRule ^(CNAME|\.gitignore|build-dist\.(sh|bat))$ - [R=404,L]
 
   # /sitemap.xml is built from the blog posts
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
