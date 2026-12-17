@@ -1,0 +1,6 @@
+# TALK blog admin: keep it out of search engines and out of other sites' frames.
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set X-Frame-Options "DENY"
+  Header always set Cache-Control "no-store"
+</IfModule>

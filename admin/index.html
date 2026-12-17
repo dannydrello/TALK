@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin || TALK Blog</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/png" href="/Images/web/talk-icon-96.png">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" integrity="sha384-ecIckRi4QlKYya/FQUbBUjS4qp65jF/J87Guw5uzTbO1C1Jfa/6kYmd6dXUF6D7i" crossorigin="anonymous">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+  <!-- ── Login (the only thing logged-out visitors see) ── -->
+  <main class="login" id="loginView">
+    <form class="login__card" id="loginForm" novalidate>
+      <img src="/TALKtext.png" alt="TALK" width="345" height="94" class="login__logo">
+      <h1>Blog admin</h1>
+      <p class="muted">Sign in with your admin email and password.</p>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" required>
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+      <p class="form-error" id="loginError" role="alert" hidden></p>
+      <button class="btn btn--primary btn--block" type="submit" id="loginBtn">Sign in</button>
+    </form>
+  </main>
+
+  <!-- ── Admin app (shown only after the login is checked as an admin) ── -->
+  <div class="app" id="appView" hidden>
+    <header class="topbar">
+      <a href="/" class="topbar__brand"><img src="/TALKtext.png" alt="TALK" width="345" height="94"><span>Blog admin</span></a>
+      <nav class="tabs" role="tablist" aria-label="Admin sections">
+        <button class="tab is-active" role="tab" aria-selected="true" aria-controls="tabPosts" id="tabBtnPosts" data-tab="Posts">Posts</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tabEmails" id="tabBtnEmails" data-tab="Emails">Emails</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tabSubscribers" id="tabBtnSubscribers" data-tab="Subscribers">Subscribers</button>
+      </nav>
+      <div class="topbar__me">
+        <span id="meEmail" class="muted"></span>
+        <button class="btn btn--ghost btn--sm" id="signOut" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- POSTS -->
+    <section class="panel" id="tabPosts" role="tabpanel" aria-labelledby="tabBtnPosts">
+      <div id="postsList">
+        <div class="panel__head">
+          <h1>Posts</h1>
+          <button class="btn btn--primary" id="newPost" type="button">New post</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Status</th><th>Date</th><th class="right">Actions</th></tr></thead>
+            <tbody id="postsBody"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Editor -->
+      <form class="editor" id="editorView" hidden novalidate>
+        <div class="panel__head">
+          <button class="btn btn--ghost btn--sm" type="button" id="backToList">← All posts</button>
+          <span class="badge" id="editorStatus">Draft</span>
+        </div>
+
+        <div class="editor__grid">
+          <div class="editor__main">
+            <label for="fTitle">Title</label>
+            <input id="fTitle" type="text" maxlength="200" placeholder="A great headline" required>
+
+            <label for="fSlug">Slug <span class="muted">(the web address: web.talk-wide.com/blog/<b id="slugPreview">…</b>)</span></label>
+            <input id="fSlug" type="text" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" required>
+
+            <label for="fExcerpt">Short excerpt <span class="muted">(shown on cards, in emails and in WhatsApp previews)</span></label>
+            <textarea id="fExcerpt" rows="3" maxlength="300"></textarea>
+
+            <label>Body</label>
+            <div class="quill-wrap"><div id="fBody"></div></div>
+          </div>
+
+          <aside class="editor__side">
+            <div class="box">
+              <h2>Cover image</h2>
+              <div class="cover-drop" id="coverBox">
+                <img id="coverPreview" alt="" hidden>
+                <p class="muted" id="coverEmpty">JPG, PNG or WebP, up to 5 MB. Resized to 1600px wide before upload.</p>
+              </div>
+              <div class="row">
+                <label class="btn btn--ghost btn--sm file-btn">Choose image<input type="file" id="fCover" accept="image/jpeg,image/png,image/webp"></label>
+                <button class="btn btn--ghost btn--sm" type="button" id="removeCover" hidden>Remove</button>
+              </div>
+              <label for="fCoverAlt">Alt text <span class="muted">(describe the image)</span></label>
+              <input id="fCoverAlt" type="text" maxlength="200">
+            </div>
+
+            <div class="box">
+              <label for="fAuthor">Author name</label>
+              <input id="fAuthor" type="text" maxlength="80" value="TALK Team">
+            </div>
+
+            <div class="box">
+              <label class="check"><input type="checkbox" id="fEmail"> Email this post to TALK users</label>
+              <p class="muted small" id="emailNote">Sent in daily batches when you publish. Each person gets it only once.</p>
+              <button class="btn btn--ghost btn--sm" type="button" id="testEmail">Send test email to me</button>
+            </div>
+
+            <div class="box actions">
+              <button class="btn btn--ghost" type="button" id="saveDraft">Save draft</button>
+              <button class="btn btn--ghost" type="button" id="previewBtn">Preview</button>
+              <button class="btn btn--primary" type="button" id="publishBtn">Publish</button>
+            </div>
+            <p class="form-error" id="editorError" role="alert" hidden></p>
+          </aside>
+        </div>
+      </form>
+    </section>
+
+    <!-- EMAILS -->
+    <section class="panel" id="tabEmails" role="tabpanel" aria-labelledby="tabBtnEmails" hidden>
+      <div class="panel__head"><h1>Emails</h1><button class="btn btn--ghost btn--sm" id="refreshEmails" type="button">Refresh</button></div>
+      <div class="warn" id="emailWarn" hidden>Your list is too big to finish within a week on the free plan — consider upgrading Brevo or switching to AWS SES.</div>
+      <div class="stats" id="emailStats"></div>
+      <form class="box settings" id="settingsForm">
+        <h2>Sending</h2>
+        <div class="row">
+          <div><label for="sLimit">Daily limit</label><input id="sLimit" type="number" min="1" max="100000" required></div>
+          <div><label for="sHour">Send at (Lagos time)</label><select id="sHour"></select></div>
+          <button class="btn btn--primary btn--sm" type="submit">Save</button>
+        </div>
+        <p class="muted small">Brevo's free plan allows 300 emails a day. Test emails count too.</p>
+      </form>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Post</th><th>Status</th><th class="num">Sent</th><th class="num">Remaining</th><th class="num">Failed</th><th>Est. finish</th><th class="right"></th></tr></thead>
+          <tbody id="campaignsBody"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SUBSCRIBERS -->
+    <section class="panel" id="tabSubscribers" role="tabpanel" aria-labelledby="tabBtnSubscribers" hidden>
+      <div class="panel__head"><h1>Subscribers</h1></div>
+      <div class="stats" id="subStats"></div>
+      <div class="cards">
+        <div class="box">
+          <h2>Import CSV</h2>
+          <p class="muted small">Columns: <code>email</code> and (optional) <code>name</code>. Only new emails are added. Duplicates are skipped and nobody who unsubscribed is ever re-added.</p>
+          <div class="row">
+            <label class="btn btn--ghost btn--sm file-btn">Choose CSV<input type="file" id="importFile" accept=".csv,text/csv"></label>
+            <span class="muted small" id="importName"></span>
+          </div>
+          <button class="btn btn--primary btn--sm" type="button" id="importBtn" disabled>Import</button>
+        </div>
+        <div class="box">
+          <h2>Remove deleted accounts</h2>
+          <p class="muted small">Upload a CSV of emails from deleted TALK accounts. Those emails are removed completely.</p>
+          <div class="row">
+            <label class="btn btn--ghost btn--sm file-btn">Choose CSV<input type="file" id="removeFile" accept=".csv,text/csv"></label>
+            <span class="muted small" id="removeName"></span>
+          </div>
+          <button class="btn btn--danger btn--sm" type="button" id="removeBtn" disabled>Remove these emails</button>
+        </div>
+        <div class="box">
+          <h2>Export</h2>
+          <p class="muted small">Downloads every subscriber as a CSV file. The list is never shown on screen.</p>
+          <button class="btn btn--ghost btn--sm" type="button" id="exportBtn">Download CSV</button>
+        </div>
+      </div>
+      <p class="result" id="subResult" role="status"></p>
+    </section>
+  </div>
+
+  <!-- Preview -->
+  <dialog class="preview" id="previewDialog" aria-label="Post preview">
+    <div class="preview__bar"><strong>Preview</strong><button class="btn btn--ghost btn--sm" type="button" id="closePreview">Close</button></div>
+    <article class="preview__body">
+      <h1 id="pvTitle"></h1>
+      <p class="pv-excerpt" id="pvExcerpt"></p>
+      <img id="pvCover" alt="" hidden>
+      <div class="prose" id="pvBody"></div>
+    </article>
+  </dialog>
+
+  <script src="/js/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js" integrity="sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8" crossorigin="anonymous"></script>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>
