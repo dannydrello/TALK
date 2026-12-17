@@ -96,9 +96,9 @@
   });
 
   /* ── Tabs ──────────────────────────────────────────────── */
-  var loaders = { Posts: loadPosts, Emails: loadEmails, Subscribers: loadSubscribers };
+  var loaders = { Posts: loadPosts, Emails: loadEmails, Subscribers: loadSubscribers, Downloads: loadDownloads };
   function showTab(name) {
-    ["Posts", "Emails", "Subscribers"].forEach(function (t) {
+    ["Posts", "Emails", "Subscribers", "Downloads"].forEach(function (t) {
       var on = t === name;
       $("tab" + t).hidden = !on;
       var b = $("tabBtn" + t);
@@ -727,4 +727,31 @@
   sb.auth.getSession().then(function (r) {
     if (r.data && r.data.session) enter(); else showLogin();
   });
+
+  /* ════════════════════════════════════════════════════════
+     DOWNLOADS (/get smart link visits)
+     ════════════════════════════════════════════════════════ */
+  async function loadDownloads() {
+    var body = $("dlBody");
+    var stats = $("dlStats");
+    var res = await sb.rpc("admin_download_stats", { days: 30 });
+    if (res.error) { body.innerHTML = ""; body.appendChild(rowMsg(5, "Couldn't load: " + errMsg(res.error))); return; }
+    var o = res.data;
+    var by = { ios: 0, android: 0, desktop: 0 };
+    o.by_device.forEach(function (d) { by[d.device] = d.visits; });
+    stats.innerHTML = "";
+    stats.appendChild(stat(o.total, "All visits (30 days)"));
+    stats.appendChild(stat(by.ios, "iPhone / iPad → App Store"));
+    stats.appendChild(stat(by.android, "Android → Google Play"));
+    stats.appendChild(stat(by.desktop, "Computer (saw the QR page)"));
+    body.innerHTML = "";
+    if (!o.by_ref.length) { body.appendChild(rowMsg(5, "No visits yet.")); return; }
+    o.by_ref.forEach(function (r) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, r.ref));
+      [r.visits, r.ios, r.android, r.desktop].forEach(function (n) { tr.appendChild(el("td", "num", String(n))); });
+      body.appendChild(tr);
+    });
+  }
+  $("refreshDownloads").addEventListener("click", loadDownloads);
 })();

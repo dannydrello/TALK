@@ -16,7 +16,7 @@ const DIST = path.join(ROOT, 'dist');
 // Folders and files (at any depth) that never go to the server.
 const SKIP_NAMES = new Set([
   '.git', '.github', '.claude', '.vscode', '.idea', 'node_modules',
-  'dist', 'dist.zip', 'supabase', '_tools', '_partials', 'tests', 'test', '__tests__',
+  'dist', 'dist.zip', 'qr', 'supabase', '_tools', '_partials', 'tests', 'test', '__tests__',
   'build-dist.sh', 'build-dist.bat', 'CNAME', '.gitignore', '.gitattributes',
   '.DS_Store', 'Thumbs.db', 'desktop.ini', '.env',
 ]);

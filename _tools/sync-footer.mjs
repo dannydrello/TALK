@@ -15,7 +15,7 @@ const headerSub = readFileSync(join(root, "_partials/header-sub.html"), "utf8").
 const COMPACT_PAGES = new Set(["globe.html"]);
 const SKIP = new Set(["index-old.html"]);
 // Pages in subfolders: links in the shared parts are made root-absolute ("/about.html").
-const SUB_PAGES = ["blog/index.html", "blog/post.php", "unsubscribe/index.html"];
+const SUB_PAGES = ["blog/index.html", "blog/post.php", "unsubscribe/index.html", "get/index.php"];
 
 const START = "<!-- FOOTER:START -->";
 const END = "<!-- FOOTER:END -->";

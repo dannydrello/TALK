@@ -236,3 +236,36 @@ Use your phone and a computer.
   3. In Hostinger File Manager, upload just the files you changed, from inside `dist`, into the same place, allowing overwrite.
 - **The header or footer:** edit `_partials/footer.html` or `_partials/header-sub.html`, then run `node _tools/sync-footer.mjs` before building. That copies the change into every page.
 - **Saving your work:** commit your changes to git and push them, so GitHub keeps a copy.
+
+## Smart download link and QR codes
+
+**The link:** `https://web.talk-wide.com/get`. Every **Download** and **Join TALK** button on the site uses it.
+
+- iPhones and iPads go straight to the App Store.
+- Android phones go straight to Google Play.
+- Computers see a page with both store badges and a QR code.
+
+**Changing the store links:** edit the top of **`site.js`**:
+
+- `APP_STORE_URL`
+- `PLAY_STORE_URL`
+- optionally `APP_STORE_PROVIDER_TOKEN`
+
+That one file is used by both the website and `/get`.
+
+**Tracking where people come from:** add `?ref=` to the link, for example `web.talk-wide.com/get?ref=poster-unec`. Use letters, numbers, `-`, `_` and `.` only. `utm_source`, `utm_medium` and `utm_campaign` also work.
+
+- The tag is passed to Google Play (as `referrer`) and the App Store (as `ct`).
+- Apple only shows `ct` campaigns if `APP_STORE_PROVIDER_TOKEN` is filled in. Find it in App Store Connect → App Analytics → Campaigns.
+- Visit counts are in **/admin/ → Downloads**: last 30 days, by device and by `ref`.
+
+**QR codes** are in the **`qr/`** folder. All of them point to `https://web.talk-wide.com/get`.
+
+| File | Use it for |
+|---|---|
+| `talk-get-qr.svg` | Designers and any size of print (vector) |
+| `talk-get-qr.png` | 2460 × 2460 px, for documents and social posts |
+| `talk-get-print.pdf` | A6 card: QR + "Scan to get TALK". Print as is, or scale up for posters |
+| `talk-get-print.png` / `.svg` | The same card as an image |
+
+For a QR that tracks one poster, ask for a QR code with `?ref=` in it. A different URL makes a different QR pattern.

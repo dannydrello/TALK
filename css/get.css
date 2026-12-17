@@ -1,0 +1,45 @@
+/* /get: smart download landing page (desktop and unknown devices) */
+.get-top { padding-bottom: clamp(56px, 8vw, 112px); }
+
+.get {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+  padding-top: clamp(40px, 6vw, 88px);
+}
+@media (min-width: 900px) {
+  .get { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 64px; }
+}
+
+.get__wordmark { width: 132px; height: auto; display: block; margin-bottom: 28px; }
+.get h1 {
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #fff;
+  max-width: 12ch;
+}
+.get__lede { margin-top: 20px; font-size: clamp(17px, 1.6vw, 20px); color: #CFCFCF; max-width: 40ch; }
+
+.get__badges { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.get__badge { display: inline-block; border-radius: 10px; transition: transform .2s var(--ease); }
+.get__badge img { display: block; height: 44px; width: auto; }
+@media (min-width: 420px) { .get__badge img { height: 52px; } }
+.get__badge:hover { transform: translateY(-2px); }
+.get__badge:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+
+.get__qr {
+  justify-self: center;
+  margin: 0;
+  padding: 24px 24px 18px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px -20px rgba(244, 129, 22, 0.35), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+  text-align: center;
+}
+.get__qr img { display: block; width: min(260px, 62vw); height: auto; }
+.get__qr figcaption { margin-top: 12px; font-size: 15px; font-weight: 600; color: #121212; }
+
+@media (min-width: 900px) {
+  .get__qr { justify-self: end; }
+}

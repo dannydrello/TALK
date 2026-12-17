@@ -269,7 +269,7 @@ $share = [
       </nav>
       <div class="nav-controls">
         <div class="nav-actions">
-          <a href="https://play.google.com/store/apps/details?id=com.talk_wide.talk" class="btn">Download</a>
+          <a href="/get" class="btn">Download</a>
         </div>
         <button class="sound-toggle" id="soundToggle" type="button" aria-label="Background sound" aria-pressed="false" title="Turn sound on" hidden>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -295,7 +295,7 @@ $share = [
     <a href="/status.html">TALK Status</a>
     <a href="/help.html">Help &amp; Support</a>
     <a href="/legal.html">Legal</a>
-    <a href="https://play.google.com/store/apps/details?id=com.talk_wide.talk" class="btn">Download</a>
+    <a href="/get" class="btn">Download</a>
   </div>
     <!-- HEADER:END -->
   </div>
@@ -363,7 +363,7 @@ $share = [
           <h2>Find your people on campus.</h2>
           <p>See mutual friends, shared interests and who's going to what. <strong class="hi">Free for every student.</strong></p>
           <div class="join-box__ctas">
-            <a href="https://play.google.com/store/apps/details?id=com.talk_wide.talk" class="btn btn--primary btn--lg">Join TALK. It’s free.</a>
+            <a href="/get" class="btn btn--primary btn--lg">Join TALK. It’s free.</a>
             <a href="https://apps.apple.com/ng/app/talk-wide/id6820069884" data-store="ios" class="btn btn--ghost btn--lg">Get it on the App Store</a>
           </div>
         </aside>

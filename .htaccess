@@ -12,6 +12,10 @@ DirectoryIndex index.html index.php
   RewriteRule ^(\.git|\.github|\.claude|supabase|_tools|_partials|dist|node_modules)(/|$) - [R=404,L]
   RewriteRule ^(CNAME|\.gitignore|build-dist\.(sh|bat))$ - [R=404,L]
 
+  # /get (smart download link: App Store / Google Play / QR page). No trailing-slash
+  # redirect, so phones go straight to the store in one hop.
+  RewriteRule ^get/?$ get/index.php [L,QSA]
+
   # /sitemap.xml is built from the blog posts
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
 

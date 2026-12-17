@@ -585,3 +585,57 @@ grant execute on function public.admin_export_subscribers()                   to
 
 revoke all on function public.lagos_today() from public, anon;
 grant execute on function public.lagos_today() to authenticated, service_role;
+
+
+-- ════════════════════════════════════════════════════════════════════
+--  Smart download link (/get): visit counter
+--  Anyone can ADD a row (the /get page logs each visit). Nobody but an
+--  admin can read them, and only as totals through admin_download_stats.
+-- ════════════════════════════════════════════════════════════════════
+create table if not exists public.download_clicks (
+  id           bigint generated always as identity primary key,
+  created_at   timestamptz not null default now(),
+  device       text not null check (device in ('ios', 'android', 'desktop')),
+  ref          text check (ref is null or ref ~ '^[A-Za-z0-9._-]{1,64}$'),
+  utm_source   text check (utm_source   is null or char_length(utm_source)   <= 100),
+  utm_medium   text check (utm_medium   is null or char_length(utm_medium)   <= 100),
+  utm_campaign text check (utm_campaign is null or char_length(utm_campaign) <= 100)
+);
+create index if not exists download_clicks_created_idx on public.download_clicks (created_at desc);
+alter table public.download_clicks enable row level security;
+
+revoke all on public.download_clicks from anon, authenticated;
+grant insert (device, ref, utm_source, utm_medium, utm_campaign) on public.download_clicks to anon, authenticated;
+
+drop policy if exists "anyone can log a download visit" on public.download_clicks;
+create policy "anyone can log a download visit" on public.download_clicks
+  for insert to anon, authenticated with check (true);
+
+create or replace function public.admin_download_stats(days integer default 30)
+returns jsonb
+language plpgsql stable security definer
+set search_path = public
+as $$
+declare since timestamptz := now() - make_interval(days => greatest(1, least(days, 3650)));
+begin
+  if not public.is_admin() then raise exception 'Not allowed' using errcode = '42501'; end if;
+  return jsonb_build_object(
+    'days',  days,
+    'total', (select count(*) from public.download_clicks where created_at >= since),
+    'by_device', coalesce((
+      select jsonb_agg(jsonb_build_object('device', device, 'visits', n) order by n desc)
+      from (select device, count(*) n from public.download_clicks
+            where created_at >= since group by device) d), '[]'::jsonb),
+    'by_ref', coalesce((
+      select jsonb_agg(jsonb_build_object('ref', ref, 'visits', n, 'ios', i, 'android', a, 'desktop', w) order by n desc)
+      from (select coalesce(ref, utm_campaign, utm_source, '(direct)') ref, count(*) n,
+                   count(*) filter (where device = 'ios') i,
+                   count(*) filter (where device = 'android') a,
+                   count(*) filter (where device = 'desktop') w
+            from public.download_clicks where created_at >= since
+            group by 1 order by 2 desc limit 100) r), '[]'::jsonb)
+  );
+end;
+$$;
+revoke all on function public.admin_download_stats(integer) from public, anon;
+grant execute on function public.admin_download_stats(integer) to authenticated;

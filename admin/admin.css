@@ -104,8 +104,9 @@ input:focus, textarea:focus, select:focus { border-color: var(--orange); outline
 }
 .topbar__brand { display: flex; align-items: center; gap: 10px; color: #CFCFCF; text-decoration: none; font-weight: 600; }
 .topbar__brand img { width: 72px; height: auto; }
-.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #1C1C1E; }
-.tab { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #A0A0A0; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #1C1C1E; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #A0A0A0; font: inherit; font-weight: 600; cursor: pointer; }
 .tab.is-active { background: var(--orange); color: #121212; }
 .topbar__me { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .topbar__me .muted { color: #A0A0A0; font-size: 13px; }
