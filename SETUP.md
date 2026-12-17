@@ -22,7 +22,7 @@ These were set up with the Supabase access token you gave me. You don't need to 
 | Supabase project keys written into `js/supabase-config.js` | ✅ Done |
 | Database tables, security rules and the `blog-images` storage bucket (`supabase/setup.sql`) | ✅ Done |
 | Edge Functions `send-daily-batch` and `unsubscribe` deployed | ✅ Done |
-| Secrets `CRON_SECRET`, `SITE_URL`, `SENDER_EMAIL` (blog@talk-wide.com) and `SENDER_NAME` (TALK) set | ✅ Done |
+| Secrets `CRON_SECRET`, `SITE_URL`, `SENDER_EMAIL` (stories@talk-wide.com) and `SENDER_NAME` (TALK) set | ✅ Done |
 | Hourly email job scheduled (`supabase/cron.sql`) | ✅ Done |
 | Public sign-ups turned off, so nobody can make their own admin account | ✅ Done |
 | Login redirect address set to `https://web.talk-wide.com/admin/` | ✅ Done |
@@ -89,7 +89,7 @@ Only people in the `admins` list can get into `/admin/`. Anyone else who logs in
 **Senders** → **Add a sender**:
 
 - Name: `TALK`
-- Email: `blog@talk-wide.com`
+- Email: `stories@talk-wide.com`
 
 This address must be able to receive Brevo's confirmation email. Hostinger email or a forwarder is fine.
 
@@ -116,7 +116,7 @@ You only need this section if something has to be changed or redone.
 | `BREVO_API_KEY` | From step 4c |
 | `CRON_SECRET` | A random password that lets the hourly job start the email function |
 | `SITE_URL` | `https://web.talk-wide.com` |
-| `SENDER_EMAIL` | `blog@talk-wide.com` |
+| `SENDER_EMAIL` | `stories@talk-wide.com` |
 | `SENDER_NAME` | `TALK` |
 | `COMPANY_NAME` | *(optional)* Footer of every email. Default: "TALK Wide Technologies Ltd." |
 | `COMPANY_ADDRESS` | *(optional)* Footer of every email. Default: "103A Thinkers Corner, Enugu, Nigeria". The law requires a postal address in marketing emails. |

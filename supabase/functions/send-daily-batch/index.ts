@@ -9,7 +9,7 @@
 // Secrets (Supabase → Edge Functions → Secrets):
 //   BREVO_API_KEY   required
 //   CRON_SECRET     required (same value as in the cron job)
-//   SENDER_EMAIL    default blog@talk-wide.com
+//   SENDER_EMAIL    default stories@talk-wide.com
 //   SENDER_NAME     default TALK
 //   SITE_URL        default https://web.talk-wide.com
 //   COMPANY_NAME    default TALK Wide Technologies Ltd.
@@ -23,7 +23,7 @@ const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
 const BREVO_API_KEY = env("BREVO_API_KEY");
 const CRON_SECRET = env("CRON_SECRET");
-const SENDER_EMAIL = env("SENDER_EMAIL", "blog@talk-wide.com");
+const SENDER_EMAIL = env("SENDER_EMAIL", "stories@talk-wide.com");
 const SENDER_NAME = env("SENDER_NAME", "TALK");
 const SITE_URL = env("SITE_URL", "https://web.talk-wide.com").replace(/\/+$/, "");
 const COMPANY_NAME = env("COMPANY_NAME", "TALK Wide Technologies Ltd.");
