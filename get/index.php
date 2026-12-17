@@ -28,9 +28,11 @@ function h(?string $s): string {
     return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Read one  var NAME = "value";  line from a JS file. */
+/** Read one  var NAME = "value";  (or  NAME: "value") from a JS file, ignoring comments. */
 function js_var(string $js, string $name): string {
-    return preg_match('/\b' . $name . '\s*[=:]\s*"([^"]*)"/', $js, $m) ? trim($m[1]) : '';
+    $code = preg_replace('#/\*.*?\*/#s', '', $js) ?? $js;           // block comments
+    $code = preg_replace('#^\s*//.*$#m', '', $code) ?? $code;        // whole-line // comments
+    return preg_match('/\b' . $name . '\s*[=:]\s*"([^"]*)"/', $code, $m) ? trim($m[1]) : '';
 }
 
 function store_config(): array {
