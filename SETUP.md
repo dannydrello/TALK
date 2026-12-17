@@ -152,16 +152,14 @@ npx supabase functions deploy unsubscribe --project-ref isnbvvfvwmfdtgcguihj --n
 > ⚠️ **Don't overwrite what is on site.talk-wide.com without backing it up first.**
 > In hPanel → **File Manager**, open the folder that site.talk-wide.com uses. Select everything, click **Compress** (zip), and **download** that zip to your computer. Keep it.
 
-1. **Build the upload file.** In this project folder, double-click **`build-dist.bat`** (Windows), or run `./build-dist.sh` (Mac). It needs Node.js from nodejs.org.
-   It creates:
-   - a `dist` folder, with exactly the files the website needs;
-   - **`dist.zip`**, the same files zipped.
+1. **Build the files.** In this project folder, double-click **`build-dist.bat`** (Windows), or run `./build-dist.sh` (Mac). It needs Node.js from nodejs.org.
+   It creates a **`dist`** folder with exactly the files the website needs.
 2. In hPanel → **File Manager**, open the folder for **site.talk-wide.com**. It is usually `public_html`, or a folder like `domains/site.talk-wide.com/public_html`. Check under **Websites** → **Dashboard**.
-3. Click **Upload** and choose `dist.zip`.
-4. Right-click `dist.zip` → **Extract**, to the **current folder**. The files go straight in: `index.html` should sit right next to `dist.zip`, not inside a `dist` folder.
+3. Open the `dist` folder on your computer and select **everything inside it**, not the `dist` folder itself. Drag it all into the File Manager window, or use **Upload** for files and folders.
+   - `index.html` must end up directly in the site folder, not inside a `dist` folder.
+   - The folders (`admin`, `blog`, `css`, `fonts`, `Images`, `js`, `Resources`, `unsubscribe`) must keep their names and contents.
    - If asked, overwrite **only** after you have taken the backup above.
-5. Delete `dist.zip` from the server.
-6. **Check the hidden files arrived.** In File Manager settings, turn on **Show hidden files**. You should see `.htaccess` in the main folder and another `.htaccess` inside `admin/`. They are needed for:
+4. **Check the hidden files arrived.** In File Manager settings, turn on **Show hidden files**. You should see `.htaccess` in the main folder and another `.htaccess` inside `admin/`. They are needed for:
    - blog post links (`/blog/your-post`);
    - `/sitemap.xml`;
    - `/unsubscribe`;
@@ -174,7 +172,7 @@ npx supabase functions deploy unsubscribe --project-ref isnbvvfvwmfdtgcguihj --n
 You want `web.talk-wide.com` and `site.talk-wide.com` to show the same files.
 
 1. hPanel → **Domains** → **Subdomains** (inside the talk-wide.com website).
-2. Create the subdomain **`web`**. Tick **Custom folder** and enter the **same folder** site.talk-wide.com uses (from step 6.2).
+2. Create the subdomain **`web`**. Tick **Custom folder** and enter the **same folder** site.talk-wide.com uses (from step 6, item 2).
 3. If hPanel won't let you pick the same folder, contact Hostinger chat and ask: *"Please make web.talk-wide.com use the same document root as site.talk-wide.com."*
 
 Every page already tells Google the main address is `web.talk-wide.com` (the "canonical" tag), so having two addresses won't hurt search results.
@@ -235,7 +233,6 @@ Use your phone and a computer.
 - **Changing pages, text or images:**
   1. Edit the files in this folder.
   2. Run `build-dist.bat` again.
-  3. Upload the new `dist.zip` to the same Hostinger folder and **Extract** it, allowing overwrite.
-  4. Delete the zip.
+  3. In Hostinger File Manager, upload just the files you changed, from inside `dist`, into the same place, allowing overwrite.
 - **The header or footer:** edit `_partials/footer.html` or `_partials/header-sub.html`, then run `node _tools/sync-footer.mjs` before building. That copies the change into every page.
 - **Saving your work:** commit your changes to git and push them, so GitHub keeps a copy.
