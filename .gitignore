@@ -11,3 +11,8 @@ supabase/.branches/
 
 # Never commit or upload personal data exports
 *.csv
+
+# Personal documents dropped into the folder: never commit
+*.pdf
+!qr/*.pdf
+*.docx
