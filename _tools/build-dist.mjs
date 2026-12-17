@@ -22,6 +22,7 @@ const SKIP_NAMES = new Set([
 ]);
 const SKIP_PATTERNS = [
   /\.md$/i,                 // README, SETUP, notes
+  /\.(csv|xlsx?)$/i,         // email lists and other data exports: never upload
   /\.example(\.|$)/i,       // config.example.js etc.
   /(^|\.)(test|spec)\.[a-z]+$/i,
   /^_preview/i,             // local preview leftovers

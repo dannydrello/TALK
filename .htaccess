@@ -23,7 +23,7 @@ DirectoryIndex index.html index.php
 </IfModule>
 
 # Never serve source or setup files, even if one is uploaded by mistake
-<FilesMatch "\.(md|sql|sh|bat|ts|toml|zip|env|log|example)$">
+<FilesMatch "\.(md|sql|sh|bat|ts|toml|zip|env|log|example|csv|xlsx?)$">
   Require all denied
 </FilesMatch>
 

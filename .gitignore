@@ -8,3 +8,6 @@ Thumbs.db
 _preview*.html
 supabase/.temp/
 supabase/.branches/
+
+# Never commit or upload personal data exports
+*.csv
