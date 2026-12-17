@@ -1,0 +1,10 @@
+dist/
+dist.zip
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+_preview*.html
+supabase/.temp/
+supabase/.branches/
