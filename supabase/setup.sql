@@ -622,6 +622,17 @@ begin
   return jsonb_build_object(
     'days',  days,
     'total', (select count(*) from public.download_clicks where created_at >= since),
+    -- one row per day (Lagos time), oldest first, including days with no visits
+    'by_day', (
+      select jsonb_agg(jsonb_build_object('day', g.day::date, 'visits', coalesce(c.n, 0), 'ios', coalesce(c.i, 0),
+                                          'android', coalesce(c.a, 0), 'desktop', coalesce(c.w, 0)) order by g.day)
+      from generate_series((now() at time zone 'Africa/Lagos')::date - (greatest(1, least(days, 3650)) - 1),
+                           (now() at time zone 'Africa/Lagos')::date, interval '1 day') as g(day)
+      left join (select (created_at at time zone 'Africa/Lagos')::date d, count(*) n,
+                        count(*) filter (where device = 'ios') i,
+                        count(*) filter (where device = 'android') a,
+                        count(*) filter (where device = 'desktop') w
+                 from public.download_clicks where created_at >= since group by 1) c on c.d = g.day::date),
     'by_device', coalesce((
       select jsonb_agg(jsonb_build_object('device', device, 'visits', n) order by n desc)
       from (select device, count(*) n from public.download_clicks

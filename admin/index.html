@@ -174,6 +174,35 @@
       </div>
       <p class="result" id="subResult" role="status"></p>
     </section>
+
+    <!-- DOWNLOADS (/get smart link) -->
+    <section class="panel" id="tabDownloads" role="tabpanel" aria-labelledby="tabBtnDownloads" hidden>
+      <div class="panel__head"><h1>Downloads</h1><button class="btn btn--ghost btn--sm" id="refreshDownloads" type="button">Refresh</button></div>
+      <p class="muted small">Visits to <code>web.talk-wide.com/get</code> (every Download / Join TALK button and the QR codes). Add <code>?ref=</code> to a link or QR code to see where people came from, e.g. <code>/get?ref=poster-unec</code>. These are visits to the link, not confirmed installs.</p>
+      <div class="stats" id="dlStats"></div>
+      <div class="box daychart">
+        <h2>Visits per day <span class="muted small">(Lagos time, last 30 days)</span></h2>
+        <div class="daychart__bars" id="dlBars" role="img" aria-label="Visits per day"></div>
+        <div class="daychart__axis"><span id="dlFirst"></span><span>Today</span></div>
+        <p class="muted small" id="dlPick">Hover over or tap a bar to see that day.</p>
+        <details class="daychart__table">
+          <summary>Show every day as a table</summary>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Day</th><th class="num">Visits</th><th class="num">iPhone</th><th class="num">Android</th><th class="num">Computer</th></tr></thead>
+              <tbody id="dlDays"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+      <h2 class="dl-sub">Where visits came from <span class="muted small">(last 30 days)</span></h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Source (ref)</th><th class="num">Visits</th><th class="num">iPhone</th><th class="num">Android</th><th class="num">Computer</th></tr></thead>
+          <tbody id="dlBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <!-- Preview -->

@@ -739,11 +739,17 @@
     var o = res.data;
     var by = { ios: 0, android: 0, desktop: 0 };
     o.by_device.forEach(function (d) { by[d.device] = d.visits; });
+    var days = o.by_day || [];
+    var sumLast = function (n) { return days.slice(-n).reduce(function (s, d) { return s + d.visits; }, 0); };
     stats.innerHTML = "";
-    stats.appendChild(stat(o.total, "All visits (30 days)"));
-    stats.appendChild(stat(by.ios, "iPhone / iPad → App Store"));
-    stats.appendChild(stat(by.android, "Android → Google Play"));
-    stats.appendChild(stat(by.desktop, "Computer (saw the QR page)"));
+    stats.appendChild(stat(days.length ? days[days.length - 1].visits : 0, "Today"));
+    stats.appendChild(stat(days.length > 1 ? days[days.length - 2].visits : 0, "Yesterday"));
+    stats.appendChild(stat(sumLast(7), "Last 7 days"));
+    stats.appendChild(stat(o.total, "Last 30 days"));
+    stats.appendChild(stat(by.ios, "iPhone / iPad → App Store (30 days)"));
+    stats.appendChild(stat(by.android, "Android → Google Play (30 days)"));
+    stats.appendChild(stat(by.desktop, "Computer, saw the QR page (30 days)"));
+    drawDays(days);
     body.innerHTML = "";
     if (!o.by_ref.length) { body.appendChild(rowMsg(5, "No visits yet.")); return; }
     o.by_ref.forEach(function (r) {
@@ -751,6 +757,40 @@
       tr.appendChild(el("td", null, r.ref));
       [r.visits, r.ios, r.android, r.desktop].forEach(function (n) { tr.appendChild(el("td", "num", String(n))); });
       body.appendChild(tr);
+    });
+  }
+  function dayLabel(ymd, long) {
+    var d = new Date(String(ymd).slice(0, 10) + "T12:00:00Z");
+    return d.toLocaleDateString("en-GB", long ? { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
+  }
+  function dayText(d) {
+    return dayLabel(d.day, true) + ": " + d.visits + (d.visits === 1 ? " visit" : " visits") +
+      " (iPhone " + d.ios + ", Android " + d.android + ", computer " + d.desktop + ")";
+  }
+  function drawDays(days) {
+    var bars = $("dlBars"), rows = $("dlDays");
+    bars.innerHTML = ""; rows.innerHTML = "";
+    var max = Math.max.apply(null, days.map(function (d) { return d.visits; }).concat([1]));
+    $("dlFirst").textContent = days.length ? dayLabel(days[0].day) : "";
+    days.forEach(function (d) {
+      var b = el("button", "daychart__bar");
+      b.type = "button";
+      b.title = dayText(d);
+      b.setAttribute("aria-label", dayText(d));
+      var fill = el("span");
+      fill.style.height = (d.visits ? Math.max(4, Math.round(100 * d.visits / max)) : 0) + "%";
+      b.appendChild(fill);
+      var show = function () { $("dlPick").textContent = dayText(d); };
+      b.addEventListener("mouseenter", show);
+      b.addEventListener("focus", show);
+      b.addEventListener("click", show);
+      bars.appendChild(b);
+    });
+    days.slice().reverse().forEach(function (d) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, dayLabel(d.day, true)));
+      [d.visits, d.ios, d.android, d.desktop].forEach(function (n) { tr.appendChild(el("td", "num", String(n))); });
+      rows.appendChild(tr);
     });
   }
   $("refreshDownloads").addEventListener("click", loadDownloads);

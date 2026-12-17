@@ -172,7 +172,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--orange); outline
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 /* Emails & subscribers */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .stat { padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: #fff; }
 .stat b { display: block; font-size: 28px; letter-spacing: -0.02em; }
 .stat span { color: var(--text-muted); font-size: 13px; }
@@ -207,3 +207,17 @@ input:focus, textarea:focus, select:focus { border-color: var(--orange); outline
   .panel { padding: 20px 16px 64px; }
   .table th, .table td { padding: 12px; }
 }
+
+/* Downloads: visits per day */
+.daychart { margin-bottom: 20px; }
+.daychart h2 { margin-bottom: 14px; }
+.daychart__bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; padding: 0 2px; border-bottom: 1px solid var(--border-strong); }
+.daychart__bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4px 4px 0 0; }
+.daychart__bar span { display: block; width: 100%; background: var(--orange); border-radius: 4px 4px 0 0; transition: opacity .15s; }
+.daychart__bar:hover span, .daychart__bar:focus-visible span { opacity: .75; }
+.daychart__bar:hover, .daychart__bar:focus-visible { background: var(--cream); outline: none; }
+.daychart__axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.daychart__table { margin-top: 12px; }
+.daychart__table summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.daychart__table .table-wrap { margin-top: 12px; max-height: 360px; overflow: auto; }
+.dl-sub { font-size: 18px; margin: 8px 0 12px; }
