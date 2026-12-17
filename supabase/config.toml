@@ -1,0 +1,10 @@
+# Used by the Supabase CLI when deploying the Edge Functions.
+# Both functions check access themselves (cron secret / admin login / unsubscribe token),
+# so Supabase's own JWT check is turned off for them.
+project_id = "isnbvvfvwmfdtgcguihj"
+
+[functions.send-daily-batch]
+verify_jwt = false
+
+[functions.unsubscribe]
+verify_jwt = false
