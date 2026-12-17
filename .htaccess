@@ -1,0 +1,41 @@
+# TALK website (Hostinger / Apache)
+# Serves both web.talk-wide.com and site.talk-wide.com from this one folder.
+
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # /sitemap.xml is built from the blog posts
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
+  # /blog/<slug>  →  blog/post.php (server-rendered, for WhatsApp/social previews)
+  RewriteRule ^blog/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ blog/post.php?slug=$1 [L,QSA]
+
+  # /unsubscribe?token=...  →  unsubscribe/index.html (the query string is kept)
+  RewriteRule ^unsubscribe/?$ unsubscribe/index.html [L]
+</IfModule>
+
+# Never serve source or setup files, even if one is uploaded by mistake
+<FilesMatch "\.(md|sql|sh|bat|ts|toml|zip|env|log|example)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType text/javascript "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType audio/mpeg "access plus 30 days"
+</IfModule>

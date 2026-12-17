@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /index-old.html
+
+Sitemap: https://web.talk-wide.com/sitemap.xml
