@@ -10,7 +10,7 @@
   // Optional: your App Store Connect "provider token" (App Analytics →
   // Campaigns → Generate a campaign link, the pt= number). Without it the
   // App Store ignores the campaign (?ref=) name.
-  var APP_STORE_PROVIDER_TOKEN = "";
+  var APP_STORE_PROVIDER_TOKEN = "129563149";
 
   var STORE_LINKS = { ios: APP_STORE_URL, android: PLAY_STORE_URL };
   window.TALK_STORE_LINKS = STORE_LINKS;
