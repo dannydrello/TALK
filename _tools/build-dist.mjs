@@ -29,6 +29,7 @@ const SKIP_PATTERNS = [
   /^_preview/i,             // local preview leftovers
   /\.(log|bak|tmp|swp)$/i,
   /^\.env(\.|$)/i,
+  /^salt\.php/i,            // made on the server by /get: never upload over it
 ];
 // Dotfiles that MUST be included (Hostinger needs them).
 const KEEP_DOTFILES = new Set(['.htaccess']);

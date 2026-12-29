@@ -49,7 +49,7 @@ To find them again: Supabase dashboard → your project → **Project Settings**
 ## Step 2: Database setup (already done)
 
 This is in `supabase/setup.sql`. You only need it again if you make a new Supabase project.
-If so: Supabase → **SQL Editor** → **New query** → paste the whole file → **Run**. It is safe to run more than once.
+If so: Supabase → **SQL Editor** → **New query** → paste the whole file → **Run**. Then do the same with `supabase/links.sql` (visit counting). Both are safe to run more than once.
 
 ## Step 3: Create your admin login
 
@@ -232,8 +232,8 @@ Use your phone and a computer.
 - **New blog posts:** just use `/admin/`. You don't upload anything.
 - **Changing pages, text or images:**
   1. Edit the files in this folder.
-  2. Run `build-dist.bat` again.
-  3. In Hostinger File Manager, upload just the files you changed, from inside `dist`, into the same place, allowing overwrite.
+  2. Commit and push to GitHub.
+  3. In Hostinger, redeploy from GitHub. Don't edit files directly on Hostinger: a redeploy can overwrite them.
 - **The header or footer:** edit `_partials/footer.html` or `_partials/header-sub.html`, then run `node _tools/sync-footer.mjs` before building. That copies the change into every page.
 - **Saving your work:** commit your changes to git and push them, so GitHub keeps a copy.
 
@@ -256,7 +256,7 @@ That one file is used by both the website and `/get`.
 **Tracking where people come from:** add `?ref=` to the link, for example `web.talk-wide.com/get?ref=poster-unec`. Use letters, numbers, `-`, `_` and `.` only. `utm_source`, `utm_medium` and `utm_campaign` also work.
 
 - The tag is passed to Google Play (as `referrer`) and the App Store (as `ct`).
-- Apple only shows `ct` campaigns if `APP_STORE_PROVIDER_TOKEN` is filled in. Find it in App Store Connect → App Analytics → Campaigns.
+- Apple only shows `ct` campaigns if `APP_STORE_PROVIDER_TOKEN` is filled in (see "Billboard and flyer QR codes" below).
 - Visit counts are in **/admin/ → Downloads**: last 30 days, by device and by `ref`.
 
 **QR codes** are in the **`qr/`** folder. All of them point to `https://web.talk-wide.com/get`.
@@ -268,4 +268,67 @@ That one file is used by both the website and `/get`.
 | `talk-get-print.pdf` | A6 card: QR + "Scan to get TALK". Print as is, or scale up for posters |
 | `talk-get-print.png` / `.svg` | The same card as an image |
 
-For a QR that tracks one poster, ask for a QR code with `?ref=` in it. A different URL makes a different QR pattern.
+For a QR that tracks one poster, add a short link for it (next section) and make the QR code from that link.
+
+## Billboard and flyer QR codes (/b1, /b2, /f1)
+
+| Printed link | Saved as (ref) | Name in the admin |
+|---|---|---|
+| `web.talk-wide.com/b1` | `unec-banner1` | UNEC billboard 1 |
+| `web.talk-wide.com/b2` | `unec-banner2` | UNEC billboard 2 |
+| `web.talk-wide.com/f1` | `flyers` | Flyers |
+
+Each one works like `/get` and counts the scan. A code that isn't in the list opens plain `/get`.
+
+### Turn it on (once)
+
+1. **Database first.** Supabase → **SQL Editor** → **New query** → paste all of `supabase/links.sql` → **Run**. Your earlier `/get` visits are copied over.
+2. **Then the website.** In Hostinger, redeploy from GitHub.
+3. **Check it.** Scan each printed code with a phone. Then open **/admin/ → Links**. Your scans should be there within a few seconds.
+
+The first scan creates a file called `get/salt.php` on Hostinger. Leave it there and don't share it. It lets the site count unique people without saving anyone's IP address.
+
+### Store links and the App Store provider token
+
+All three are at the top of **`site.js`**, between the double quotes:
+
+- `APP_STORE_URL` and `PLAY_STORE_URL`: already filled in.
+- `APP_STORE_PROVIDER_TOKEN`: **you need to add this.** Until you do, Apple won't show installs per billboard. To find it:
+  1. App Store Connect → **Analytics** → your app → **Acquisition** → **Campaigns**.
+  2. Generate a campaign link, with any name.
+  3. In the link it gives you, copy the number after `pt=`. It is the same for every campaign.
+
+  If there is no button to create a campaign, the app doesn't have enough analytics data yet. Try again after more downloads.
+
+After changing `site.js`, commit and push it to GitHub, then redeploy in Hostinger.
+
+### Where to see scans and installs
+
+- **Scans:** /admin/ → **Links**. Pick the dates, compare placements, export a CSV.
+- **Android installs:** Google Play Console → your app → **Grow** → **Store performance** → **Store analysis**. Filter the traffic source to **Ads and referrals**, then look at the **UTM source** breakdown (`unec-banner1`, `unec-banner2`, `flyers`). The **UTM campaign** is `unec_launch`.
+- **iPhone installs:** App Store Connect → **Analytics** → your app → **Acquisition** → **Campaigns**. Each placement appears under its ref. Apple shows a campaign only after at least 24 hours and 5 first-time downloads.
+
+### Set the start dates
+
+Open **`get/placements.js`** and put the day each one went up in `start`, for example `start: "2026-12-20"`. This makes "Unique people per day live" fair. If it is left as `""`, the day of the first scan is used.
+
+### Add a new placement
+
+1. In `get/placements.js`, copy a line and change it:
+
+   ```
+   { code: "b3", ref: "unec-banner3", label: "UNEC billboard 3", start: "2027-01-15" },
+   ```
+
+   The code must be one or two letters and then a number. The ref can be up to 40 characters.
+2. Commit and push the change to GitHub, then redeploy in Hostinger.
+3. Open `web.talk-wide.com/b3` on your phone to test it. **Only then** print the QR code.
+
+Never change the code or ref of something already printed.
+
+### What the numbers mean
+
+- **Total scans** counts every visit. Link previews and search engines are not counted.
+- **Unique people** is an estimate. Phones of the same model on the same mobile network or Wi-Fi can look like one person. One phone that switches from Wi-Fi to mobile data can look like two.
+- Someone who scans on two different days counts once on each day.
+- Visits from before this update have no unique-person code, so they only add to the scans.

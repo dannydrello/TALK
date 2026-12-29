@@ -7,20 +7,26 @@
   • Everything else       → a small page with both store badges and a QR code
     (iPads that pretend to be a Mac are sent on by a tiny script on that page)
 
+  Short links for printed QR codes: /b1, /b2, /f1 … (.htaccess sends them here as
+  ?code=b1). The list is in /get/placements.js. An unknown code goes to plain /get.
+
   Campaign tags: /get?ref=poster-unec  (also utm_source, utm_medium, utm_campaign,
   utm_term, utm_content) are passed on to the stores and counted.
 
   The store links are NOT set here: they are read from /site.js
   (APP_STORE_URL, PLAY_STORE_URL, APP_STORE_PROVIDER_TOKEN).
 
-  Every visit is counted in Supabase (table download_clicks, insert only) using the
-  public anon key from /js/supabase-config.js. Nothing secret in this file.
+  Every visit is counted in Supabase (table link_visits, insert only) using the
+  public anon key from /js/supabase-config.js. The visitor's IP address is never
+  stored: only a scrambled daily code (visitor_hash), made with a secret salt that
+  this file creates by itself, once, in /get/salt.php on the server.
 */
 
 declare(strict_types=1);
 
 const SITE_URL = 'https://web.talk-wide.com';
 const GET_URL = SITE_URL . '/get';
+const QR_CAMPAIGN = 'unec_launch'; // campaign name sent to Google Play for the printed QR codes
 const FALLBACK_IOS = 'https://apps.apple.com/ng/app/talk-wide/id6820069884';
 const FALLBACK_ANDROID = 'https://play.google.com/store/apps/details?id=com.talk_wide.talk';
 
@@ -50,6 +56,21 @@ function supabase_config(): array {
     return [rtrim(js_var($js, 'SUPABASE_URL'), '/'), js_var($js, 'SUPABASE_ANON_KEY')];
 }
 
+/** code → ref, from /get/placements.js. */
+function placements(): array {
+    // The printed codes keep working even if placements.js is missing or broken.
+    $list = ['b1' => 'unec-banner1', 'b2' => 'unec-banner2', 'f1' => 'flyers'];
+    $js = (string)@file_get_contents(__DIR__ . '/placements.js');
+    $js = preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $js) ?? '';
+    preg_match_all('/\{[^{}]*\}/', $js, $m);
+    foreach ($m[0] as $line) {
+        $code = strtolower(js_var($line, 'code'));
+        $ref = js_var($line, 'ref');
+        if (preg_match('/^[a-z]{1,2}[0-9]{1,3}$/', $code) && preg_match('/^[A-Za-z0-9._-]{1,64}$/', $ref)) $list[$code] = $ref;
+    }
+    return $list;
+}
+
 /** ?ref= and utm_* tags, cleaned. Only these are ever passed on or stored. */
 function tracking(): array {
     $t = [];
@@ -74,6 +95,10 @@ function add_query(string $url, array $params): string {
 
 /** Google Play: campaign tags go inside one "referrer" value. */
 function play_url(string $base, array $t): string {
+    // Printed placements: source = the placement, medium = qr.
+    if (isset($t['ref']) && in_array($t['ref'], placements(), true)) {
+        $t = ['utm_source' => $t['ref'], 'utm_medium' => 'qr', 'utm_campaign' => QR_CAMPAIGN];
+    }
     $utm = [];
     foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as $k) {
         if (isset($t[$k])) $utm[$k] = $t[$k];
@@ -90,12 +115,49 @@ function app_store_url(string $base, array $t, string $pt): string {
     return add_query($base, ['pt' => $pt, 'ct' => cut($ct, 40), 'mt' => '8']);
 }
 
+/** The secret salt: created once on the server, never in git and never sent to anyone. */
+function salt(): string {
+    $file = __DIR__ . '/salt.php';
+    $read = function () use ($file): string {
+        $s = is_file($file) ? @include $file : '';
+        return is_string($s) && strlen($s) >= 32 ? $s : '';
+    };
+    $salt = $read();
+    if ($salt !== '') return $salt;
+    $tmp = $file . '.' . bin2hex(random_bytes(6)) . '.php';
+    $code = "<?php\n// Secret salt for visitor_hash. Made automatically. Don't share or change it.\nreturn '" . bin2hex(random_bytes(32)) . "';\n";
+    if (@file_put_contents($tmp, $code) !== strlen($code)) { @unlink($tmp); return ''; }
+    @chmod($tmp, 0600);
+    if (!is_file($file)) @rename($tmp, $file);
+    if (is_file($tmp)) @unlink($tmp);
+    return $read();
+}
+
+/** Same phone + same day (Lagos) = same code. Can't be turned back into an IP address. */
+function visitor_hash(): ?string {
+    $salt = salt();
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($salt === '' || $ip === '') return null;
+    $day = (new DateTime('now', new DateTimeZone('Africa/Lagos')))->format('Y-m-d');
+    return hash('sha256', $ip . '|' . ($_SERVER['HTTP_USER_AGENT'] ?? '') . '|' . $day . '|' . $salt);
+}
+
 /** Count the visit in Supabase. Never blocks or breaks the redirect. */
-function log_visit(string $device, array $t): void {
+function log_visit(string $device, array $t, bool $wentToStore): void {
+    try {
+        send_visit($device, $t, $wentToStore);
+    } catch (Throwable $e) {
+        error_log('TALK /get: visit not counted: ' . $e->getMessage());
+    }
+}
+
+function send_visit(string $device, array $t, bool $wentToStore): void {
     [$url, $key] = supabase_config();
     if ($url === '' || $key === '' || strpos($url, 'https://') !== 0) return;
     $row = [
         'device' => $device,
+        'visitor_hash' => visitor_hash(),
+        'went_to_store' => $wentToStore,
         'ref' => $t['ref'] ?? null,
         'utm_source' => $t['utm_source'] ?? null,
         'utm_medium' => $t['utm_medium'] ?? null,
@@ -103,7 +165,7 @@ function log_visit(string $device, array $t): void {
     ];
     $body = json_encode($row, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     $headers = ["apikey: $key", "Authorization: Bearer $key", 'Content-Type: application/json', 'Prefer: return=minimal'];
-    $endpoint = $url . '/rest/v1/download_clicks';
+    $endpoint = $url . '/rest/v1/link_visits';
     if (function_exists('curl_init')) {
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
@@ -115,7 +177,6 @@ function log_visit(string $device, array $t): void {
             CURLOPT_TIMEOUT => 4,
         ]);
         curl_exec($ch);
-        curl_close($ch);
     } else {
         $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 4, 'ignore_errors' => true]]);
         @file_get_contents($endpoint, false, $ctx);
@@ -133,6 +194,17 @@ function finish_response(): void {
 
 [$IOS, $ANDROID, $PT] = store_config();
 $track = tracking();
+
+// Short link (/b1 …): use its ref. A code that isn't in the list goes to plain /get.
+if (isset($_GET['code']) && is_string($_GET['code'])) {
+    $ref = placements()[strtolower($_GET['code'])] ?? '';
+    if ($ref === '') {
+        header('Cache-Control: no-store, max-age=0');
+        header('Location: /get', true, 302);
+        exit;
+    }
+    $track = ['ref' => $ref];
+}
 $iosUrl = app_store_url($IOS, $track, $PT);
 $playUrl = play_url($ANDROID, $track);
 
@@ -140,22 +212,28 @@ header('Cache-Control: no-store, max-age=0');
 header('Vary: User-Agent');
 header('X-Robots-Tag: noindex, follow');
 
+$ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+
 // The landing page reports desktop visits with a tiny POST (bots don't run scripts,
 // so they aren't counted).
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (($_GET['log'] ?? '') === 'desktop') {
         http_response_code(204);
         finish_response();
-        log_visit('desktop', $track);
+        $isDesktop = preg_match('/Windows NT|Macintosh|CrOS|X11/i', $ua) && !preg_match('/Mobile|TV/i', $ua);
+        log_visit($isDesktop ? 'desktop' : 'other', $track, false);
     } else {
         http_response_code(405);
     }
     exit;
 }
 
-$ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
 // Link-preview fetchers and crawlers get the page (with its preview tags), not a redirect.
-$isBot = $ua === '' || (bool)preg_match('/bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|telegram|twitter|slack|discord|linkedin|embedly|skype|pinterest|vkshare|preview|lighthouse|headless|curl|wget|python|httpclient|okhttp|go-http/i', $ua);
+$isBot = $ua === '' || (bool)preg_match('/bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|facebot|embedly|vkshare|preview|lighthouse|headless|curl|wget|python|httpclient|okhttp|go-http/i', $ua);
+// These names are also in the browsers inside those apps, on real phones: only a bot if it isn't a phone browser.
+if (!$isBot && preg_match('/whatsapp|telegram|twitter|slack|discord|linkedin|skype|pinterest/i', $ua)) {
+    $isBot = !preg_match('/Mozilla.*(iPhone|iPad|iPod|Android).*AppleWebKit/i', $ua);
+}
 
 $device = '';
 if (!$isBot) {
@@ -167,7 +245,9 @@ if ($device !== '') {
     header('Location: ' . ($device === 'ios' ? $iosUrl : $playUrl), true, 302);
     header('Content-Length: 0');
     finish_response();
-    log_visit($device, $track);
+    // Count real visits only, not link checks (HEAD) or pages loaded ahead of time.
+    $purpose = ($_SERVER['HTTP_SEC_PURPOSE'] ?? '') . ($_SERVER['HTTP_PURPOSE'] ?? '');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && stripos($purpose, 'prefetch') === false) log_visit($device, $track, true);
     exit;
 }
 
@@ -196,6 +276,22 @@ $image = SITE_URL . '/Resources/newpeoplepage.jpeg';
   <meta name="twitter:title" content="Get TALK on your phone">
   <meta name="twitter:description" content="<?= h($desc) ?>">
   <meta name="twitter:image" content="<?= h($image) ?>">
+
+  <script type="application/ld+json">
+  <?= json_encode([
+      '@context' => 'https://schema.org',
+      '@type' => 'SoftwareApplication',
+      'name' => 'TALK',
+      'operatingSystem' => 'iOS, Android',
+      'applicationCategory' => 'SocialNetworkingApplication',
+      'description' => $desc,
+      'url' => GET_URL,
+      'downloadUrl' => $IOS,
+      'installUrl' => $ANDROID,
+      'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
+      'publisher' => ['@type' => 'Organization', 'name' => 'TALK Wide Technologies Ltd.'],
+  ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) . "\n" ?>
+  </script>
 
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="icon" type="image/png" href="/Images/web/talk-icon-96.png">

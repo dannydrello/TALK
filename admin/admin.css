@@ -221,3 +221,30 @@ input:focus, textarea:focus, select:focus { border-color: var(--orange); outline
 .daychart__table summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .daychart__table .table-wrap { margin-top: 12px; max-height: 360px; overflow: auto; }
 .dl-sub { font-size: 18px; margin: 8px 0 12px; }
+
+/* Links: QR code placements */
+input[type="date"] { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: #fff; font: inherit; color: inherit; }
+.lk-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 16px 0 20px; }
+.lk-filters label { margin-top: 0; }
+.lk-presets { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; padding-bottom: 4px; }
+.lk-presets .is-on { background: #FFEEDD; border-color: var(--orange); }
+#lkResults { transition: opacity .15s; }
+#lkResults.is-loading { opacity: .5; }
+#tabLinks .table th { white-space: normal; vertical-align: bottom; }
+.lk-strong { font-weight: 700; }
+.lk-note { margin: 12px 0 20px; max-width: 90ch; }
+.lk-key { display: inline-block; flex: none; width: 14px; height: 3px; margin-right: 8px; border-radius: 2px; vertical-align: middle; }
+.lk-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 12px; font-size: 13px; }
+.lk-chart { position: relative; }
+.lk-chart svg { display: block; touch-action: pan-y; }
+.lk-chart text { font-size: 12px; fill: var(--text-muted); }
+.lk-grid { stroke: var(--border); }
+.lk-base { stroke: var(--border-strong); }
+.lk-cross { stroke: var(--text-muted); }
+.lk-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lk-dot { stroke: #fff; stroke-width: 2; }
+.lk-tip { position: absolute; top: 8px; z-index: 2; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); font-size: 13px; pointer-events: none; white-space: nowrap; }
+.lk-tip__day { margin-bottom: 4px; color: var(--text-muted); }
+.lk-tip__row { display: flex; align-items: center; }
+.lk-tip__row b { min-width: 28px; margin-right: 6px; }
+.lk-tip__row span { color: var(--text-muted); }

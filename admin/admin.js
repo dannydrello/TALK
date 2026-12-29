@@ -48,6 +48,20 @@
     if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || "Working…"; btn.disabled = true; }
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   }
+  function csvCell(v) {
+    var s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formulas
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function saveCsv(filename, lines) {
+    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
 
   /* ── Login ─────────────────────────────────────────────── */
   function showLogin(msg) {
@@ -96,9 +110,9 @@
   });
 
   /* ── Tabs ──────────────────────────────────────────────── */
-  var loaders = { Posts: loadPosts, Emails: loadEmails, Subscribers: loadSubscribers, Downloads: loadDownloads };
+  var loaders = { Posts: loadPosts, Emails: loadEmails, Subscribers: loadSubscribers, Downloads: loadDownloads, Links: loadLinks };
   function showTab(name) {
-    ["Posts", "Emails", "Subscribers", "Downloads"].forEach(function (t) {
+    ["Posts", "Emails", "Subscribers", "Downloads", "Links"].forEach(function (t) {
       var on = t === name;
       $("tab" + t).hidden = !on;
       var b = $("tabBtn" + t);
@@ -702,21 +716,10 @@
       from += size;
     }
     busy(btn, false);
-    var cell = function (v) {
-      var s = v == null ? "" : String(v);
-      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formulas
-      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    };
     var lines = ["email,name,unsubscribed,unsubscribed_at,created_at"].concat(all.map(function (r) {
-      return [r.email, r.name, r.unsubscribed, r.unsubscribed_at, r.created_at].map(cell).join(",");
+      return [r.email, r.name, r.unsubscribed, r.unsubscribed_at, r.created_at].map(csvCell).join(",");
     }));
-    var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "talk-subscribers-" + new Date().toISOString().slice(0, 10) + ".csv";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    saveCsv("talk-subscribers-" + new Date().toISOString().slice(0, 10) + ".csv", lines);
     $("subResult").textContent = "Downloaded " + all.length + " subscribers.";
   });
 
@@ -794,4 +797,272 @@
     });
   }
   $("refreshDownloads").addEventListener("click", loadDownloads);
+
+  /* ════════════════════════════════════════════════════════
+     LINKS (QR code placements, listed in /get/placements.js)
+     ════════════════════════════════════════════════════════ */
+  // Fixed order, chosen to stay distinguishable for color-blind readers. Plain /get is
+  // always the first; placements follow in the order they are listed.
+  var LINE_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  var OTHER_COLOR = "#8A8A8A";
+  var links = { rows: [], from: "", to: "", request: 0 };
+
+  function lagosToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }); }
+  function shiftDay(ymd, n) {
+    var d = new Date(ymd + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5) + 1; }
+  function setRange(n) {
+    $("lkTo").value = lagosToday();
+    $("lkFrom").value = shiftDay(lagosToday(), 1 - n);
+  }
+  function markPreset() {
+    document.querySelectorAll("[data-days]").forEach(function (b) {
+      var on = $("lkTo").value === lagosToday() && $("lkFrom").value === shiftDay(lagosToday(), 1 - Number(b.dataset.days));
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  // Always the newest list, never a copy the browser saved earlier.
+  function loadPlacements() {
+    return new Promise(function (resolve, reject) {
+      window.TALK_PLACEMENTS = null;
+      var sc = document.createElement("script");
+      sc.src = "/get/placements.js?t=" + Date.now();
+      sc.onload = function () {
+        sc.remove();
+        if (Array.isArray(window.TALK_PLACEMENTS)) resolve(window.TALK_PLACEMENTS.filter(function (p) { return p && p.ref; }));
+        else reject(new Error("get/placements.js has a typing mistake. Check the quotes and commas."));
+      };
+      sc.onerror = function () { sc.remove(); reject(new Error("get/placements.js is missing.")); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  async function loadLinks() {
+    if (!$("lkFrom").value || !$("lkTo").value) setRange(30);
+    var from = $("lkFrom").value, to = $("lkTo").value;
+    if (from > to) return toast("“From” must be before “To”.", true);
+    if (daysBetween(from, to) > 731) return toast("Pick two years or less.", true);
+    markPreset();
+    var request = ++links.request;
+    $("lkResults").classList.add("is-loading");
+    var list, res;
+    try {
+      list = await loadPlacements();
+      res = await sb.rpc("admin_link_stats", { p_from: from, p_to: to });
+      if (res.error) throw res.error;
+    } catch (e) {
+      if (request !== links.request) return;
+      $("lkResults").classList.remove("is-loading");
+      $("lkExport").disabled = true;
+      $("lkBody").innerHTML = "";
+      $("lkBody").appendChild(rowMsg(9, "Couldn't load: " + errMsg(e)));
+      ["lkLegend", "lkChart", "lkDaysHead", "lkDays"].forEach(function (id) { $(id).innerHTML = ""; });
+      return;
+    }
+    if (request !== links.request) return; // a newer date range was picked meanwhile
+    $("lkResults").classList.remove("is-loading");
+    links.from = from;
+    links.to = to;
+    links.rows = summarise(list, res.data, from, to);
+    $("lkExport").disabled = false;
+    drawLinkTable();
+    drawLinkChart();
+  }
+
+  function summarise(list, data, from, to) {
+    var byRef = {};
+    var make = function (label, path, ref, start, color) {
+      var set = /^\d{4}-\d{2}-\d{2}$/.test(start || "") ? start : "";
+      return { label: label, path: path, ref: ref, start: set || data.first_seen[ref] || "", startIsSet: !!set, color: color,
+               scans: 0, people: 0, ios: 0, android: 0, desktop: 0, other: 0, peopleLive: 0, days: {} };
+    };
+    var out = [];
+    list.forEach(function (p, i) {
+      if (byRef[p.ref]) return;
+      out.push(byRef[p.ref] = make(p.label || p.ref, "/" + p.code, p.ref, p.start, LINE_COLORS[i + 1] || OTHER_COLOR));
+    });
+    out.push(byRef[""] = make("Plain /get", "/get", "", "", LINE_COLORS[0]));
+    var rest = make("Other links (?ref=…)", "see the Downloads tab", "(other)", "", OTHER_COLOR);
+    data.rows.forEach(function (d) {
+      var row = byRef[d.ref];
+      if (!row) {
+        row = rest;
+        var first = data.first_seen[d.ref];
+        if (first && (!rest.start || first < rest.start)) rest.start = first;
+      }
+      ["scans", "people", "ios", "android", "desktop", "other"].forEach(function (k) { row[k] += d[k]; });
+      row.days[d.day] = (row.days[d.day] || 0) + d.scans;
+      if (row.start && d.day >= row.start) row.peopleLive += d.people;
+    });
+    if (rest.scans) out.push(rest);
+    out.forEach(function (row) {
+      var a = row.start > from ? row.start : from;
+      var b = to < data.today ? to : data.today;
+      row.live = row.start && a <= b ? daysBetween(a, b) : 0;
+      row.perDay = row.live ? row.peopleLive / row.live : null;
+    });
+    return out;
+  }
+
+  function swatch(color) {
+    var i = el("i", "lk-key");
+    i.style.background = color;
+    return i;
+  }
+  function drawLinkTable() {
+    var body = $("lkBody");
+    body.innerHTML = "";
+    links.rows.forEach(function (row) {
+      var tr = el("tr");
+      var td = el("td");
+      var name = el("div", "post-title");
+      name.appendChild(swatch(row.color));
+      name.appendChild(document.createTextNode(row.label));
+      td.appendChild(name);
+      var since = !row.start ? "no scans yet" : (row.startIsSet ? "live since " : "first scan ") + fmtDate(row.start + "T12:00:00Z");
+      td.appendChild(el("div", "post-slug", row.path + " · " + since));
+      tr.appendChild(td);
+      [row.scans, row.people, row.ios, row.android, row.desktop, row.other, row.live].forEach(function (n) {
+        tr.appendChild(el("td", "num", n.toLocaleString("en-GB")));
+      });
+      tr.appendChild(el("td", "num lk-strong", row.perDay == null ? "–" : row.perDay.toFixed(1)));
+      body.appendChild(tr);
+    });
+  }
+
+  function svgEl(tag, attrs, text) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function niceStep(max) {
+    var raw = Math.max(1, max / 4), p = Math.pow(10, Math.floor(Math.log10(raw)));
+    return [1, 2, 5, 10].map(function (m) { return m * p; }).find(function (v) { return v >= raw; });
+  }
+
+  function drawLinkChart() {
+    var days = [];
+    var last = links.to < lagosToday() ? links.to : lagosToday();
+    for (var d = links.from; d <= last; d = shiftDay(d, 1)) days.push(d);
+    var rows = links.rows;
+    var val = function (row, day) { return row.days[day] || 0; };
+
+    var legend = $("lkLegend");
+    legend.innerHTML = "";
+    rows.forEach(function (row) {
+      var item = el("span");
+      item.appendChild(swatch(row.color));
+      item.appendChild(document.createTextNode(row.label));
+      legend.appendChild(item);
+    });
+
+    // Table view of the same numbers
+    var head = $("lkDaysHead"), body = $("lkDays");
+    head.innerHTML = ""; body.innerHTML = "";
+    var htr = el("tr");
+    htr.appendChild(el("th", null, "Day"));
+    rows.forEach(function (row) { htr.appendChild(el("th", "num", row.label)); });
+    head.appendChild(htr);
+    days.slice().reverse().forEach(function (day) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, dayLabel(day, true)));
+      rows.forEach(function (row) { tr.appendChild(el("td", "num", String(val(row, day)))); });
+      body.appendChild(tr);
+    });
+
+    var box = $("lkChart");
+    box.innerHTML = "";
+    if (!days.length) { box.appendChild(el("p", "muted", "These dates are in the future.")); return; }
+
+    var W = Math.max(280, box.clientWidth), H = 280, L = 44, R = 14, T = 12, B = 30;
+    var max = Math.max.apply(null, rows.map(function (row) { return Math.max.apply(null, days.map(function (day) { return val(row, day); })); }).concat([1]));
+    var step = niceStep(max), top = Math.ceil(max / step) * step;
+    var x = function (i) { return days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1); };
+    var y = function (v) { return H - B - v * (H - T - B) / top; };
+    var svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0",
+      "aria-label": "Scans per day, one line per placement. Use the left and right arrow keys to read each day, or open the table below." });
+
+    for (var v = 0; v <= top; v += step) {
+      svg.appendChild(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v ? "lk-grid" : "lk-base" }));
+      svg.appendChild(svgEl("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, v.toLocaleString("en-GB")));
+    }
+    var ticks = Math.min(days.length, Math.max(2, Math.floor((W - L - R) / 90)));
+    for (var t = 0; t < ticks; t++) {
+      var i = ticks === 1 ? 0 : Math.round(t * (days.length - 1) / (ticks - 1));
+      var anchor = days.length === 1 ? "middle" : t === 0 ? "start" : t === ticks - 1 ? "end" : "middle";
+      svg.appendChild(svgEl("text", { x: x(i), y: H - 8, "text-anchor": anchor }, dayLabel(days[i])));
+    }
+    rows.forEach(function (row) {
+      svg.appendChild(svgEl("polyline", { class: "lk-line", stroke: row.color, points: days.map(function (day, n) { return x(n) + "," + y(val(row, day)); }).join(" ") }));
+      var end = days.length - 1;
+      svg.appendChild(svgEl("circle", { class: "lk-dot", cx: x(end), cy: y(val(row, days[end])), r: 4, fill: row.color }));
+    });
+
+    // Hover / arrow keys: a line on the nearest day, and every placement's number
+    var cross = svgEl("line", { class: "lk-cross", y1: T, y2: H - B, visibility: "hidden" });
+    svg.appendChild(cross);
+    var tip = el("div", "lk-tip");
+    tip.setAttribute("role", "status");
+    tip.hidden = true;
+    var at = days.length - 1;
+    var show = function (n) {
+      at = Math.max(0, Math.min(days.length - 1, n));
+      cross.setAttribute("x1", x(at)); cross.setAttribute("x2", x(at));
+      cross.setAttribute("visibility", "visible");
+      tip.innerHTML = "";
+      tip.appendChild(el("div", "lk-tip__day", dayLabel(days[at], true)));
+      rows.forEach(function (row) {
+        var line = el("div", "lk-tip__row");
+        line.appendChild(swatch(row.color));
+        line.appendChild(el("b", null, String(val(row, days[at]))));
+        line.appendChild(el("span", null, row.label));
+        tip.appendChild(line);
+      });
+      tip.hidden = false;
+      var left = x(at) + 12;
+      if (left + tip.offsetWidth > W) left = x(at) - 12 - tip.offsetWidth;
+      tip.style.left = Math.max(0, left) + "px";
+    };
+    var hide = function () { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
+    var move = function (e) {
+      var px = e.clientX - svg.getBoundingClientRect().left;
+      show(days.length === 1 ? 0 : Math.round((px - L) / (W - L - R) * (days.length - 1)));
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("focus", function () { if (tip.hidden) show(at); });
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      show(at + (e.key === "ArrowLeft" ? -1 : 1));
+    });
+    box.appendChild(svg);
+    box.appendChild(tip);
+  }
+
+  $("lkForm").addEventListener("submit", function (e) { e.preventDefault(); loadLinks(); });
+  document.querySelectorAll("[data-days]").forEach(function (b) {
+    b.addEventListener("click", function () { setRange(Number(b.dataset.days)); loadLinks(); });
+  });
+  $("lkExport").addEventListener("click", function () {
+    var lines = [["placement", "link", "ref", "from", "to", "total_scans", "unique_people", "iphone", "android", "desktop", "other", "live_since", "days_live", "unique_people_per_day_live"].join(",")];
+    links.rows.forEach(function (r) {
+      lines.push([r.label, r.path, r.ref, links.from, links.to, r.scans, r.people, r.ios, r.android, r.desktop, r.other, r.start, r.live,
+                  r.perDay == null ? "" : r.perDay.toFixed(2)].map(csvCell).join(","));
+    });
+    saveCsv("talk-links-" + links.from + "-to-" + links.to + ".csv", lines);
+  });
+  var linksResize;
+  window.addEventListener("resize", function () {
+    clearTimeout(linksResize);
+    linksResize = setTimeout(function () { if (!$("tabLinks").hidden && links.rows.length) drawLinkChart(); }, 150);
+  });
 })();

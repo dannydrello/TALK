@@ -16,8 +16,15 @@ DirectoryIndex index.html index.php
   # redirect, so phones go straight to the store in one hop.
   RewriteRule ^get/?$ get/index.php [L,QSA]
 
+  # Printed QR codes: /b1, /b2, /f1 … (list: get/placements.js). Unknown codes go to /get.
+  RewriteRule ^([A-Za-z]{1,2}[0-9]{1,3})/?$ get/index.php?code=$1 [L]
+
   # /sitemap.xml is built from the blog posts
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
+  # /blog/  →  blog/index.php if that file is on the server, otherwise blog/index.html
+  RewriteCond %{DOCUMENT_ROOT}/blog/index.php -f
+  RewriteRule ^blog/$ blog/index.php [L,QSA]
 
   # /blog/<slug>  →  blog/post.php (server-rendered, for WhatsApp/social previews)
   RewriteRule ^blog/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ blog/post.php?slug=$1 [L,QSA]

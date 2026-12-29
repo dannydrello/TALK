@@ -38,6 +38,7 @@
         <button class="tab" role="tab" aria-selected="false" aria-controls="tabEmails" id="tabBtnEmails" data-tab="Emails">Emails</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="tabSubscribers" id="tabBtnSubscribers" data-tab="Subscribers">Subscribers</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="tabDownloads" id="tabBtnDownloads" data-tab="Downloads">Downloads</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tabLinks" id="tabBtnLinks" data-tab="Links">Links</button>
       </nav>
       <div class="topbar__me">
         <span id="meEmail" class="muted"></span>
@@ -201,6 +202,40 @@
           <thead><tr><th>Source (ref)</th><th class="num">Visits</th><th class="num">iPhone</th><th class="num">Android</th><th class="num">Computer</th></tr></thead>
           <tbody id="dlBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- LINKS (QR code placements: /b1, /b2, /f1 …) -->
+    <section class="panel" id="tabLinks" role="tabpanel" aria-labelledby="tabBtnLinks" hidden>
+      <div class="panel__head"><h1>Links</h1><button class="btn btn--ghost btn--sm" id="lkExport" type="button" disabled>Export CSV</button></div>
+      <p class="muted small">Scans of each billboard and flyer QR code, and visits to plain <code>/get</code> (the website's Download buttons). Days are Lagos time. These are visits to the link, not installs.</p>
+      <form class="lk-filters" id="lkForm">
+        <div class="lk-presets" role="group" aria-label="Quick date ranges">
+          <button class="btn btn--ghost btn--sm" type="button" data-days="7">Last 7 days</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-days="30">Last 30 days</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-days="90">Last 90 days</button>
+        </div>
+        <div><label for="lkFrom">From</label><input id="lkFrom" type="date" required></div>
+        <div><label for="lkTo">To</label><input id="lkTo" type="date" required></div>
+        <button class="btn btn--primary" type="submit" id="lkApply">Show</button>
+      </form>
+      <div id="lkResults">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Placement</th><th class="num">Total scans</th><th class="num">Unique people</th><th class="num">iPhone</th><th class="num">Android</th><th class="num">Desktop</th><th class="num">Other</th><th class="num">Days live</th><th class="num">Unique people per day live</th></tr></thead>
+            <tbody id="lkBody"><tr><td colspan="9" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small lk-note"><b>Unique people</b> counts each phone once a day, so someone who scans on two days counts twice. <b>Days live</b> is how many of the days you picked the placement was up. Set each start date in <code>get/placements.js</code>.</p>
+        <div class="box">
+          <h2>Scans per day</h2>
+          <div class="lk-legend" id="lkLegend"></div>
+          <div class="lk-chart" id="lkChart"></div>
+          <details class="daychart__table">
+            <summary>Show every day as a table</summary>
+            <div class="table-wrap"><table class="table"><thead id="lkDaysHead"></thead><tbody id="lkDays"></tbody></table></div>
+          </details>
+        </div>
       </div>
     </section>
   </div>

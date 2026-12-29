@@ -16,3 +16,6 @@ supabase/.branches/
 *.pdf
 !qr/*.pdf
 *.docx
+
+# Secret salt that /get makes for itself on the server
+get/salt.php*
